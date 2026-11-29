@@ -1,0 +1,73 @@
+[
+  {
+    id: 8724602,
+    name: 'schema test',
+    email: 'automation_1795953968067@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8724600,
+    name: 'Naveen API Updated',
+    email: 'automation_1795953966490@open.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8724599,
+    name: 'Naveen API',
+    email: 'automation_1795953966273@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8724598,
+    name: 'schema test',
+    email: 'automation_1795953906634@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8724595,
+    name: 'Naveen API Updated',
+    email: 'automation_1795953188143@open.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8724593,
+    name: 'Naveen API',
+    email: 'automation_1795953187010@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8724592,
+    name: 'schema test',
+    email: 'automation_1795953151280@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8724256,
+    name: 'Dhruv Sharma',
+    email: 'dhruv_sharma_49200@mehta.example',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8724255,
+    name: 'Shanti Rao',
+    email: 'shanti_rao_43694@das.example',
+    gender: 'female',
+    status: 'inactive'
+  },
+  {
+    id: 8724254,
+    name: 'Reyansh Kulkarni',
+    email: 'reyansh_kulkarni_20216@pillai.example',
+    gender: 'male',
+    status: 'active'
+  }
+]
+200

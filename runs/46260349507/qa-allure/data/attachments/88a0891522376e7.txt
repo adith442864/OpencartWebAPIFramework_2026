@@ -1,0 +1,4 @@
+app user creds: pwbatchtest@open.com - pw123
+Searching for: samsung
+Product count: 7
+total images: 7

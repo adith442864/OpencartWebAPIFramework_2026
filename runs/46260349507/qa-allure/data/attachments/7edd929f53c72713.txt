@@ -1,0 +1,2 @@
+app user creds: pwtestbatch@open.com - pw123
+Home page headers are: My Account,My Orders,My Affiliate Account,Newsletter

@@ -1,0 +1,12 @@
+app user creds: pwbatchtest@open.com - pw123
+Searching for: samsung
+Product count: 7
+Actual Product Info: Map(7) {
+  'ProductHeader' => 'Samsung Galaxy Tab 10.1',
+  'ProductImagesCount' => 7,
+  'Product Code' => 'SAM1',
+  'Reward Points' => '1000',
+  'Availability' => 'Pre-Order',
+  'ProductPrice' => '$241.99',
+  'ExTaxPrice' => '$199.99'
+}
