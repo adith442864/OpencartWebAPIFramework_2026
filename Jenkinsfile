@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// Jenkinsfile — Master CI/CD Pipeline
+// Jenkinsfile — Master CI/CD Pipeline (macOS / Windows)
 // Playwright TypeScript Framework
 // Naveen Automation Labs
 // ═══════════════════════════════════════════════════════════════
@@ -61,7 +61,13 @@ pipeline {
                 dir('dev-app') {
                     git url: 'https://github.com/jglick/simple-maven-project-with-tests.git',
                         branch: 'master'
-                    sh 'mvn clean install -Dmaven.test.failure.ignore=true'
+                    script {
+                        if (isUnix()) {
+                            sh 'mvn clean install -Dmaven.test.failure.ignore=true'
+                        } else {
+                            bat 'call mvn clean install -Dmaven.test.failure.ignore=true'
+                        }
+                    }
                 }
             }
             post {
@@ -82,38 +88,56 @@ pipeline {
                 dir('qa-tests') {
                     git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
                         branch: 'master'
-                    sh '''
-                        echo "===== System Information ====="
-                        sw_vers
-                        uname -m
+                    script {
+                        if (isUnix()) {
+                            sh '''
+                                echo "===== System Information ====="
+                                uname -s
+                                uname -m
+                                if [ "$(uname -s)" = "Darwin" ]; then
+                                    sw_vers
+                                fi
 
-                        echo "===== NodeJS Information ====="
-                        which node
-                        node --version
+                                echo "===== NodeJS and NPM Information ====="
+                                command -v node
+                                node --version
+                                command -v npm
+                                npm --version
+                                npm ci
 
-                        echo "===== NPM Information ====="
-                        which npm
-                        npm --version
+                                if [ "$(uname -s)" = "Darwin" ]; then
+                                    case "$(sw_vers -productVersion)" in
+                                        12|12.*)
+                                            echo "===== macOS Monterey: Installing Playwright 1.61.0 ====="
+                                            npm install --no-save --include=dev @playwright/test@1.61.0 playwright@1.61.0 playwright-core@1.61.0
+                                            ;;
+                                    esac
+                                fi
 
-                        echo "===== Installing Dependencies ====="
-                        npm ci
-                    '''
-                    sh '''
-                        if [ "$(uname -s)" = "Darwin" ]; then
-                            case "$(sw_vers -productVersion)" in
-                                12|12.*)
-                                    echo "===== macOS Monterey: Installing Playwright 1.61.0 ====="
-                                    npm install --no-save --include=dev @playwright/test@1.61.0 playwright@1.61.0 playwright-core@1.61.0
-                                    ;;
-                            esac
-                        fi
-
-                        echo "===== Playwright Version ====="
-                        npx playwright --version
-
-                        echo "===== Installing Chromium Browser ====="
-                        npx playwright install --with-deps chromium
-                    '''
+                                echo "===== Playwright Version ====="
+                                npx playwright --version
+                                echo "===== Installing Chromium Browser ====="
+                                npx playwright install --with-deps chromium
+                            '''
+                        } else {
+                            bat '''
+                                @echo off
+                                echo ===== Windows System Information =====
+                                ver
+                                echo Architecture: %PROCESSOR_ARCHITECTURE%
+                                echo ===== NodeJS and NPM Information =====
+                                where node || exit /b 1
+                                node --version || exit /b 1
+                                where npm || exit /b 1
+                                call npm --version || exit /b 1
+                                call npm ci || exit /b 1
+                                echo ===== Playwright Version =====
+                                call npx playwright --version || exit /b 1
+                                echo ===== Installing Chromium Browser =====
+                                call npx playwright install --with-deps chromium || exit /b 1
+                            '''
+                        }
+                    }
                 }
             }
         }
@@ -136,7 +160,17 @@ pipeline {
                 echo "  Running SANITY @smoke on DEV"
                 echo "========================================="
                 dir('qa-tests') {
-                    sh 'rm -rf allure-results reports reporting-labs'
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'dev-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -146,48 +180,96 @@ pipeline {
                         string(credentialsId: 'dev-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        sh '''
-                            ENV=dev \
-                            BASE_URL=$BASE_URL \
-                            USERNAME=$USERNAME \
-                            PASSWORD=$PASSWORD \
-                            API_BASE_URL=$API_BASE_URL \
-                            API_TOKEN=$API_TOKEN \
-                            OAUTH_CLIENT_ID=$OAUTH_CLIENT_ID \
-                            OAUTH_CLIENT_SECRET=$OAUTH_CLIENT_SECRET \
-                            GRANT_TYPE=client_credentials \
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=dev', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    sh 'mkdir -p reports-dev/html reports-dev/allure reports-dev/reportinglabs'
-                    sh 'cp -r qa-tests/reports/html-report/* reports-dev/html/ || true'
-                    sh 'allure generate qa-tests/allure-results --clean -o reports-dev/allure || true'
-                    sh 'cp -r qa-tests/reporting-labs/* reports-dev/reportinglabs/ || true'
-                    publishHTML(target: [
-                        reportName: 'DEV Sanity - PW HTML Report',
-                        reportDir: 'reports-dev/html',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'DEV Sanity - Allure Report',
-                        reportDir: 'reports-dev/allure',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'DEV Sanity - ReportingLabs Report',
-                        reportDir: 'reports-dev/reportinglabs',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
+                    script {
+                        dir('reports-dev') {
+                            deleteDir()
+                        }
+                        if (isUnix()) { sh 'mkdir -p reports-dev' } else { bat 'if not exist reports-dev mkdir reports-dev' }
+                        def htmlReady = false
+                        def allureReady = false
+                        def reportinglabsReady = false
+                        if (fileExists('qa-tests/reports/html-report/index.html')) {
+                            echo 'Collecting Playwright HTML report from qa-tests/reports/html-report'
+                            if (isUnix()) {
+                                htmlReady = sh(script: 'mkdir -p reports-dev/html && cp -R qa-tests/reports/html-report/. reports-dev/html/', returnStatus: true) == 0
+                            } else {
+                                htmlReady = bat(script: 'xcopy qa-tests\\reports\\html-report reports-dev\\html /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reports/html-report/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/reporting-labs/index.html')) {
+                            echo 'Collecting ReportingLabs report from qa-tests/reporting-labs'
+                            if (isUnix()) {
+                                reportinglabsReady = sh(script: 'mkdir -p reports-dev/reportinglabs && cp -R qa-tests/reporting-labs/. reports-dev/reportinglabs/', returnStatus: true) == 0
+                            } else {
+                                reportinglabsReady = bat(script: 'xcopy qa-tests\\reporting-labs reports-dev\\reportinglabs /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/allure-results')) {
+                            echo 'Generating Allure report from qa-tests/allure-results'
+                            if (isUnix()) {
+                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-dev/allure', returnStatus: true) == 0
+                            } else {
+                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-dev\\allure', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                        }
+
+                        if (htmlReady && fileExists('reports-dev/html/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'DEV Sanity - PW HTML Report',
+                                reportDir: 'reports-dev/html',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: DEV Sanity - PW HTML Report (reports-dev/html/index.html)')
+                        }
+                        if (allureReady && fileExists('reports-dev/allure/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'DEV Sanity - Allure Report',
+                                reportDir: 'reports-dev/allure',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: DEV Sanity - Allure Report (reports-dev/allure/index.html)')
+                        }
+                        if (reportinglabsReady && fileExists('reports-dev/reportinglabs/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'DEV Sanity - ReportingLabs Report',
+                                reportDir: 'reports-dev/reportinglabs',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: DEV Sanity - ReportingLabs Report (reports-dev/reportinglabs/index.html)')
+                        }
+                    }
                 }
             }
         }
@@ -210,7 +292,17 @@ pipeline {
                 echo "  Running REGRESSION (all tests) on QA"
                 echo "========================================="
                 dir('qa-tests') {
-                    sh 'rm -rf allure-results reports reporting-labs'
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'qa-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -220,48 +312,96 @@ pipeline {
                         string(credentialsId: 'qa-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        sh '''
-                            ENV=qa \
-                            BASE_URL=$BASE_URL \
-                            USERNAME=$USERNAME \
-                            PASSWORD=$PASSWORD \
-                            API_BASE_URL=$API_BASE_URL \
-                            API_TOKEN=$API_TOKEN \
-                            OAUTH_CLIENT_ID=$OAUTH_CLIENT_ID \
-                            OAUTH_CLIENT_SECRET=$OAUTH_CLIENT_SECRET \
-                            GRANT_TYPE=client_credentials \
-                            npx playwright test --project=chromium --grep @regression
-                        '''
+                        withEnv(['ENV=qa', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @regression'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @regression'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    sh 'mkdir -p reports-qa/html reports-qa/allure reports-qa/reportinglabs'
-                    sh 'cp -r qa-tests/reports/html-report/* reports-qa/html/ || true'
-                    sh 'allure generate qa-tests/allure-results --clean -o reports-qa/allure || true'
-                    sh 'cp -r qa-tests/reporting-labs/* reports-qa/reportinglabs/ || true'
-                    publishHTML(target: [
-                        reportName: 'QA Regression - PW HTML Report',
-                        reportDir: 'reports-qa/html',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'QA Regression - Allure Report',
-                        reportDir: 'reports-qa/allure',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'QA Regression - ReportingLabs Report',
-                        reportDir: 'reports-qa/reportinglabs',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
+                    script {
+                        dir('reports-qa') {
+                            deleteDir()
+                        }
+                        if (isUnix()) { sh 'mkdir -p reports-qa' } else { bat 'if not exist reports-qa mkdir reports-qa' }
+                        def htmlReady = false
+                        def allureReady = false
+                        def reportinglabsReady = false
+                        if (fileExists('qa-tests/reports/html-report/index.html')) {
+                            echo 'Collecting Playwright HTML report from qa-tests/reports/html-report'
+                            if (isUnix()) {
+                                htmlReady = sh(script: 'mkdir -p reports-qa/html && cp -R qa-tests/reports/html-report/. reports-qa/html/', returnStatus: true) == 0
+                            } else {
+                                htmlReady = bat(script: 'xcopy qa-tests\\reports\\html-report reports-qa\\html /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reports/html-report/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/reporting-labs/index.html')) {
+                            echo 'Collecting ReportingLabs report from qa-tests/reporting-labs'
+                            if (isUnix()) {
+                                reportinglabsReady = sh(script: 'mkdir -p reports-qa/reportinglabs && cp -R qa-tests/reporting-labs/. reports-qa/reportinglabs/', returnStatus: true) == 0
+                            } else {
+                                reportinglabsReady = bat(script: 'xcopy qa-tests\\reporting-labs reports-qa\\reportinglabs /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/allure-results')) {
+                            echo 'Generating Allure report from qa-tests/allure-results'
+                            if (isUnix()) {
+                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-qa/allure', returnStatus: true) == 0
+                            } else {
+                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-qa\\allure', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                        }
+
+                        if (htmlReady && fileExists('reports-qa/html/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'QA Regression - PW HTML Report',
+                                reportDir: 'reports-qa/html',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: QA Regression - PW HTML Report (reports-qa/html/index.html)')
+                        }
+                        if (allureReady && fileExists('reports-qa/allure/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'QA Regression - Allure Report',
+                                reportDir: 'reports-qa/allure',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: QA Regression - Allure Report (reports-qa/allure/index.html)')
+                        }
+                        if (reportinglabsReady && fileExists('reports-qa/reportinglabs/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'QA Regression - ReportingLabs Report',
+                                reportDir: 'reports-qa/reportinglabs',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: QA Regression - ReportingLabs Report (reports-qa/reportinglabs/index.html)')
+                        }
+                    }
                 }
             }
         }
@@ -284,7 +424,17 @@ pipeline {
                 echo "  Running SANITY @smoke on STAGE"
                 echo "========================================="
                 dir('qa-tests') {
-                    sh 'rm -rf allure-results reports reporting-labs'
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'stage-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -294,48 +444,96 @@ pipeline {
                         string(credentialsId: 'stage-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        sh '''
-                            ENV=stage \
-                            BASE_URL=$BASE_URL \
-                            USERNAME=$USERNAME \
-                            PASSWORD=$PASSWORD \
-                            API_BASE_URL=$API_BASE_URL \
-                            API_TOKEN=$API_TOKEN \
-                            OAUTH_CLIENT_ID=$OAUTH_CLIENT_ID \
-                            OAUTH_CLIENT_SECRET=$OAUTH_CLIENT_SECRET \
-                            GRANT_TYPE=client_credentials \
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=stage', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    sh 'mkdir -p reports-stage/html reports-stage/allure reports-stage/reportinglabs'
-                    sh 'cp -r qa-tests/reports/html-report/* reports-stage/html/ || true'
-                    sh 'allure generate qa-tests/allure-results --clean -o reports-stage/allure || true'
-                    sh 'cp -r qa-tests/reporting-labs/* reports-stage/reportinglabs/ || true'
-                    publishHTML(target: [
-                        reportName: 'STAGE Sanity - PW HTML Report',
-                        reportDir: 'reports-stage/html',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'STAGE Sanity - Allure Report',
-                        reportDir: 'reports-stage/allure',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'STAGE Sanity - ReportingLabs Report',
-                        reportDir: 'reports-stage/reportinglabs',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
+                    script {
+                        dir('reports-stage') {
+                            deleteDir()
+                        }
+                        if (isUnix()) { sh 'mkdir -p reports-stage' } else { bat 'if not exist reports-stage mkdir reports-stage' }
+                        def htmlReady = false
+                        def allureReady = false
+                        def reportinglabsReady = false
+                        if (fileExists('qa-tests/reports/html-report/index.html')) {
+                            echo 'Collecting Playwright HTML report from qa-tests/reports/html-report'
+                            if (isUnix()) {
+                                htmlReady = sh(script: 'mkdir -p reports-stage/html && cp -R qa-tests/reports/html-report/. reports-stage/html/', returnStatus: true) == 0
+                            } else {
+                                htmlReady = bat(script: 'xcopy qa-tests\\reports\\html-report reports-stage\\html /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reports/html-report/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/reporting-labs/index.html')) {
+                            echo 'Collecting ReportingLabs report from qa-tests/reporting-labs'
+                            if (isUnix()) {
+                                reportinglabsReady = sh(script: 'mkdir -p reports-stage/reportinglabs && cp -R qa-tests/reporting-labs/. reports-stage/reportinglabs/', returnStatus: true) == 0
+                            } else {
+                                reportinglabsReady = bat(script: 'xcopy qa-tests\\reporting-labs reports-stage\\reportinglabs /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/allure-results')) {
+                            echo 'Generating Allure report from qa-tests/allure-results'
+                            if (isUnix()) {
+                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-stage/allure', returnStatus: true) == 0
+                            } else {
+                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-stage\\allure', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                        }
+
+                        if (htmlReady && fileExists('reports-stage/html/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'STAGE Sanity - PW HTML Report',
+                                reportDir: 'reports-stage/html',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: STAGE Sanity - PW HTML Report (reports-stage/html/index.html)')
+                        }
+                        if (allureReady && fileExists('reports-stage/allure/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'STAGE Sanity - Allure Report',
+                                reportDir: 'reports-stage/allure',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: STAGE Sanity - Allure Report (reports-stage/allure/index.html)')
+                        }
+                        if (reportinglabsReady && fileExists('reports-stage/reportinglabs/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'STAGE Sanity - ReportingLabs Report',
+                                reportDir: 'reports-stage/reportinglabs',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: STAGE Sanity - ReportingLabs Report (reports-stage/reportinglabs/index.html)')
+                        }
+                    }
                 }
             }
         }
@@ -347,7 +545,7 @@ pipeline {
             steps {
                 input message: 'Deploy to PROD?',
                     ok: 'Yes, Deploy!',
-                    submitter: 'admin,test'
+                    submitter: 'admin,naveen'
             }
         }
 
@@ -366,7 +564,17 @@ pipeline {
                 echo "  Running SMOKE @smoke on PROD"
                 echo "========================================="
                 dir('qa-tests') {
-                    sh 'rm -rf allure-results reports reporting-labs'
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'prod-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -376,48 +584,96 @@ pipeline {
                         string(credentialsId: 'prod-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        sh '''
-                            ENV=prod \
-                            BASE_URL=$BASE_URL \
-                            USERNAME=$USERNAME \
-                            PASSWORD=$PASSWORD \
-                            API_BASE_URL=$API_BASE_URL \
-                            API_TOKEN=$API_TOKEN \
-                            OAUTH_CLIENT_ID=$OAUTH_CLIENT_ID \
-                            OAUTH_CLIENT_SECRET=$OAUTH_CLIENT_SECRET \
-                            GRANT_TYPE=client_credentials \
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=prod', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    sh 'mkdir -p reports-prod/html reports-prod/allure reports-prod/reportinglabs'
-                    sh 'cp -r qa-tests/reports/html-report/* reports-prod/html/ || true'
-                    sh 'allure generate qa-tests/allure-results --clean -o reports-prod/allure || true'
-                    sh 'cp -r qa-tests/reporting-labs/* reports-prod/reportinglabs/ || true'
-                    publishHTML(target: [
-                        reportName: 'PROD Smoke - PW HTML Report',
-                        reportDir: 'reports-prod/html',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'PROD Smoke - Allure Report',
-                        reportDir: 'reports-prod/allure',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
-                    publishHTML(target: [
-                        reportName: 'PROD Smoke - ReportingLabs Report',
-                        reportDir: 'reports-prod/reportinglabs',
-                        reportFiles: 'index.html',
-                        keepAll: true,
-                        alwaysLinkToLastBuild: true
-                    ])
+                    script {
+                        dir('reports-prod') {
+                            deleteDir()
+                        }
+                        if (isUnix()) { sh 'mkdir -p reports-prod' } else { bat 'if not exist reports-prod mkdir reports-prod' }
+                        def htmlReady = false
+                        def allureReady = false
+                        def reportinglabsReady = false
+                        if (fileExists('qa-tests/reports/html-report/index.html')) {
+                            echo 'Collecting Playwright HTML report from qa-tests/reports/html-report'
+                            if (isUnix()) {
+                                htmlReady = sh(script: 'mkdir -p reports-prod/html && cp -R qa-tests/reports/html-report/. reports-prod/html/', returnStatus: true) == 0
+                            } else {
+                                htmlReady = bat(script: 'xcopy qa-tests\\reports\\html-report reports-prod\\html /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reports/html-report/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/reporting-labs/index.html')) {
+                            echo 'Collecting ReportingLabs report from qa-tests/reporting-labs'
+                            if (isUnix()) {
+                                reportinglabsReady = sh(script: 'mkdir -p reports-prod/reportinglabs && cp -R qa-tests/reporting-labs/. reports-prod/reportinglabs/', returnStatus: true) == 0
+                            } else {
+                                reportinglabsReady = bat(script: 'xcopy qa-tests\\reporting-labs reports-prod\\reportinglabs /E /I /Y /Q', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
+                        }
+                        if (fileExists('qa-tests/allure-results')) {
+                            echo 'Generating Allure report from qa-tests/allure-results'
+                            if (isUnix()) {
+                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-prod/allure', returnStatus: true) == 0
+                            } else {
+                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-prod\\allure', returnStatus: true) == 0
+                            }
+                        } else {
+                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                        }
+
+                        if (htmlReady && fileExists('reports-prod/html/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'PROD Smoke - PW HTML Report',
+                                reportDir: 'reports-prod/html',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: PROD Smoke - PW HTML Report (reports-prod/html/index.html)')
+                        }
+                        if (allureReady && fileExists('reports-prod/allure/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'PROD Smoke - Allure Report',
+                                reportDir: 'reports-prod/allure',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: PROD Smoke - Allure Report (reports-prod/allure/index.html)')
+                        }
+                        if (reportinglabsReady && fileExists('reports-prod/reportinglabs/index.html')) {
+                            publishHTML(target: [
+                                reportName: 'PROD Smoke - ReportingLabs Report',
+                                reportDir: 'reports-prod/reportinglabs',
+                                reportFiles: 'index.html',
+                                keepAll: true,
+                                alwaysLinkToLastBuild: true,
+                                allowMissing: false
+                            ])
+                        } else {
+                            unstable('Missing or incomplete report: PROD Smoke - ReportingLabs Report (reports-prod/reportinglabs/index.html)')
+                        }
+                    }
                 }
             }
         }
@@ -453,7 +709,7 @@ pipeline {
 
                 // Email Notification
                 emailext(
-                    to: 'adithautomation@gmail.com,adithtraining@gmail.com',
+                    to: 'naveenanimation20@gmail.com,training@naveenautomationlabs.com',
                     subject: "🎭 CI/CD Pipeline — ${statusEmoji} ${buildStatus} — Build #${env.BUILD_NUMBER}",
                     mimeType: 'text/html',
                     body: """
