@@ -13,9 +13,9 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'NodeJS-24'
-        maven 'Maven-3.9'
-        jdk 'JDK-17'
+        nodejs 'NodeJS-26'
+        maven 'Maven-3.10'
+        jdk 'JDK-21'
         allure 'Allure'
     }
 
@@ -80,7 +80,7 @@ pipeline {
                 echo "  Installing Playwright Dependencies"
                 echo "========================================="
                 dir('qa-tests') {
-                    git url: 'https://github.com/naveenanimation20/OpenCartWebAPIAutomationFramework.git',
+                    git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
                         branch: 'main'
                     bat 'npm ci'
                     bat 'npx playwright install --with-deps chromium'

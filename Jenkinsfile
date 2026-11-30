@@ -80,7 +80,7 @@ pipeline {
                 echo "  Installing Playwright Dependencies"
                 echo "========================================="
                 dir('qa-tests') {
-                    git url: 'https://github.com/naveenanimation20/OpenCartWebAPIAutomationFramework.git',
+                    git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
                         branch: 'main'
                     sh 'npm ci'
                     sh 'npx playwright install --with-deps chromium'
