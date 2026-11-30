@@ -13,7 +13,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'NodeJS-26'
+        nodejs 'NodeJS-22'
         maven 'Maven-3.10'
         jdk 'JDK-21'
         allure 'Allure'
@@ -82,7 +82,22 @@ pipeline {
                 dir('qa-tests') {
                     git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
                         branch: 'master'
-                    sh 'npm ci'
+                    sh '''
+                        echo "===== System Information ====="
+                        sw_vers
+                        uname -m
+
+                        echo "===== NodeJS Information ====="
+                        which node
+                        node --version
+
+                        echo "===== NPM Information ====="
+                        which npm
+                        npm --version
+
+                        echo "===== Installing Dependencies ====="
+                        npm ci
+                    '''
                     sh 'npx playwright install --with-deps chromium'
                 }
             }
@@ -412,7 +427,7 @@ pipeline {
 
 *Overall: ${statusEmoji} ${buildStatus}*
 *Environment:* `${params.ENVIRONMENT}`
-*Branch:* `${env.BRANCH_NAME ?: 'main'}`
+*Branch:* `${env.BRANCH_NAME ?: 'master'}`
 *Build:* #${env.BUILD_NUMBER}
 *Duration:* ${currentBuild.durationString.replace(' and counting', '')}
 
