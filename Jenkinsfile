@@ -13,9 +13,9 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'NodeJS-24'
-        maven 'Maven-3.9'
-        jdk 'JDK-17'
+        nodejs 'NodeJS-26'
+        maven 'Maven-3.10'
+        jdk 'JDK-21'
         allure 'Allure'
     }
 
@@ -317,7 +317,7 @@ pipeline {
             steps {
                 input message: 'Deploy to PROD?',
                     ok: 'Yes, Deploy!',
-                    submitter: 'admin,naveen'
+                    submitter: 'admin,test'
             }
         }
 
