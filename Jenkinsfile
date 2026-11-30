@@ -98,7 +98,22 @@ pipeline {
                         echo "===== Installing Dependencies ====="
                         npm ci
                     '''
-                    sh 'npx playwright install --with-deps chromium'
+                    sh '''
+                        if [ "$(uname -s)" = "Darwin" ]; then
+                            case "$(sw_vers -productVersion)" in
+                                12|12.*)
+                                    echo "===== macOS Monterey: Installing Playwright 1.61.0 ====="
+                                    npm install --no-save --include=dev @playwright/test@1.61.0 playwright@1.61.0 playwright-core@1.61.0
+                                    ;;
+                            esac
+                        fi
+
+                        echo "===== Playwright Version ====="
+                        npx playwright --version
+
+                        echo "===== Installing Chromium Browser ====="
+                        npx playwright install --with-deps chromium
+                    '''
                 }
             }
         }

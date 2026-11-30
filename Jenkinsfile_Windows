@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// Jenkinsfile — Master CI/CD Pipeline (WINDOWS VERSION)
+// Jenkinsfile — Master CI/CD Pipeline (macOS / Windows)
 // Playwright TypeScript Framework
 // Naveen Automation Labs
 // ═══════════════════════════════════════════════════════════════
@@ -13,7 +13,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'NodeJS-26'
+        nodejs 'NodeJS-22'
         maven 'Maven-3.10'
         jdk 'JDK-21'
         allure 'Allure'
@@ -61,7 +61,13 @@ pipeline {
                 dir('dev-app') {
                     git url: 'https://github.com/jglick/simple-maven-project-with-tests.git',
                         branch: 'master'
-                    bat 'mvn clean install -Dmaven.test.failure.ignore=true'
+                    script {
+                        if (isUnix()) {
+                            sh 'mvn clean install -Dmaven.test.failure.ignore=true'
+                        } else {
+                            bat 'call mvn clean install -Dmaven.test.failure.ignore=true'
+                        }
+                    }
                 }
             }
             post {
@@ -81,9 +87,57 @@ pipeline {
                 echo "========================================="
                 dir('qa-tests') {
                     git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
-                        branch: 'main'
-                    bat 'npm ci'
-                    bat 'npx playwright install --with-deps chromium'
+                        branch: 'master'
+                    script {
+                        if (isUnix()) {
+                            sh '''
+                                echo "===== System Information ====="
+                                uname -s
+                                uname -m
+                                if [ "$(uname -s)" = "Darwin" ]; then
+                                    sw_vers
+                                fi
+
+                                echo "===== NodeJS and NPM Information ====="
+                                command -v node
+                                node --version
+                                command -v npm
+                                npm --version
+                                npm ci
+
+                                if [ "$(uname -s)" = "Darwin" ]; then
+                                    case "$(sw_vers -productVersion)" in
+                                        12|12.*)
+                                            echo "===== macOS Monterey: Installing Playwright 1.61.0 ====="
+                                            npm install --no-save --include=dev @playwright/test@1.61.0 playwright@1.61.0 playwright-core@1.61.0
+                                            ;;
+                                    esac
+                                fi
+
+                                echo "===== Playwright Version ====="
+                                npx playwright --version
+                                echo "===== Installing Chromium Browser ====="
+                                npx playwright install --with-deps chromium
+                            '''
+                        } else {
+                            bat '''
+                                @echo off
+                                echo ===== Windows System Information =====
+                                ver
+                                echo Architecture: %PROCESSOR_ARCHITECTURE%
+                                echo ===== NodeJS and NPM Information =====
+                                where node || exit /b 1
+                                node --version || exit /b 1
+                                where npm || exit /b 1
+                                call npm --version || exit /b 1
+                                call npm ci || exit /b 1
+                                echo ===== Playwright Version =====
+                                call npx playwright --version || exit /b 1
+                                echo ===== Installing Chromium Browser =====
+                                call npx playwright install --with-deps chromium || exit /b 1
+                            '''
+                        }
+                    }
                 }
             }
         }
@@ -106,11 +160,17 @@ pipeline {
                 echo "  Running SANITY @smoke on DEV"
                 echo "========================================="
                 dir('qa-tests') {
-                    bat '''
-                        if exist allure-results rmdir /s /q allure-results
-                        if exist reports rmdir /s /q reports
-                        if exist reporting-labs rmdir /s /q reporting-labs
-                    '''
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'dev-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -120,24 +180,37 @@ pipeline {
                         string(credentialsId: 'dev-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        bat '''
-                            set ENV=dev
-                            set GRANT_TYPE=client_credentials
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=dev', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    bat '''
-                        if not exist reports-dev\\html mkdir reports-dev\\html
-                        if not exist reports-dev\\allure mkdir reports-dev\\allure
-                        if not exist reports-dev\\reportinglabs mkdir reports-dev\\reportinglabs
-                    '''
-                    bat 'xcopy qa-tests\\reports\\html-report reports-dev\\html /E /I /Y /Q || exit /b 0'
-                    bat 'call allure generate qa-tests\\allure-results --clean -o reports-dev\\allure || exit /b 0'
-                    bat 'xcopy qa-tests\\reporting-labs reports-dev\\reportinglabs /E /I /Y /Q || exit /b 0'
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports-dev/html reports-dev/allure reports-dev/reportinglabs'
+                            sh 'cp -R qa-tests/reports/html-report/. reports-dev/html/ || true'
+                            sh 'allure generate qa-tests/allure-results --clean -o reports-dev/allure || true'
+                            sh 'cp -R qa-tests/reporting-labs/. reports-dev/reportinglabs/ || true'
+                        } else {
+                            bat '''
+                                if not exist reports-dev\\html mkdir reports-dev\\html
+                                if not exist reports-dev\\allure mkdir reports-dev\\allure
+                                if not exist reports-dev\\reportinglabs mkdir reports-dev\\reportinglabs
+                            '''
+                            bat 'xcopy qa-tests\\reports\\html-report reports-dev\\html /E /I /Y /Q || exit /b 0'
+                            bat 'call allure generate qa-tests\\allure-results --clean -o reports-dev\\allure || exit /b 0'
+                            bat 'xcopy qa-tests\\reporting-labs reports-dev\\reportinglabs /E /I /Y /Q || exit /b 0'
+                        }
+                    }
                     publishHTML(target: [
                         reportName: 'DEV Sanity - PW HTML Report',
                         reportDir: 'reports-dev/html',
@@ -181,11 +254,17 @@ pipeline {
                 echo "  Running REGRESSION (all tests) on QA"
                 echo "========================================="
                 dir('qa-tests') {
-                    bat '''
-                        if exist allure-results rmdir /s /q allure-results
-                        if exist reports rmdir /s /q reports
-                        if exist reporting-labs rmdir /s /q reporting-labs
-                    '''
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'qa-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -195,24 +274,37 @@ pipeline {
                         string(credentialsId: 'qa-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        bat '''
-                            set ENV=qa
-                            set GRANT_TYPE=client_credentials
-                            npx playwright test --project=chromium --grep @regression
-                        '''
+                        withEnv(['ENV=qa', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @regression'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @regression'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    bat '''
-                        if not exist reports-qa\\html mkdir reports-qa\\html
-                        if not exist reports-qa\\allure mkdir reports-qa\\allure
-                        if not exist reports-qa\\reportinglabs mkdir reports-qa\\reportinglabs
-                    '''
-                    bat 'xcopy qa-tests\\reports\\html-report reports-qa\\html /E /I /Y /Q || exit /b 0'
-                    bat 'call allure generate qa-tests\\allure-results --clean -o reports-qa\\allure || exit /b 0'
-                    bat 'xcopy qa-tests\\reporting-labs reports-qa\\reportinglabs /E /I /Y /Q || exit /b 0'
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports-qa/html reports-qa/allure reports-qa/reportinglabs'
+                            sh 'cp -R qa-tests/reports/html-report/. reports-qa/html/ || true'
+                            sh 'allure generate qa-tests/allure-results --clean -o reports-qa/allure || true'
+                            sh 'cp -R qa-tests/reporting-labs/. reports-qa/reportinglabs/ || true'
+                        } else {
+                            bat '''
+                                if not exist reports-qa\\html mkdir reports-qa\\html
+                                if not exist reports-qa\\allure mkdir reports-qa\\allure
+                                if not exist reports-qa\\reportinglabs mkdir reports-qa\\reportinglabs
+                            '''
+                            bat 'xcopy qa-tests\\reports\\html-report reports-qa\\html /E /I /Y /Q || exit /b 0'
+                            bat 'call allure generate qa-tests\\allure-results --clean -o reports-qa\\allure || exit /b 0'
+                            bat 'xcopy qa-tests\\reporting-labs reports-qa\\reportinglabs /E /I /Y /Q || exit /b 0'
+                        }
+                    }
                     publishHTML(target: [
                         reportName: 'QA Regression - PW HTML Report',
                         reportDir: 'reports-qa/html',
@@ -256,11 +348,17 @@ pipeline {
                 echo "  Running SANITY @smoke on STAGE"
                 echo "========================================="
                 dir('qa-tests') {
-                    bat '''
-                        if exist allure-results rmdir /s /q allure-results
-                        if exist reports rmdir /s /q reports
-                        if exist reporting-labs rmdir /s /q reporting-labs
-                    '''
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'stage-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -270,24 +368,37 @@ pipeline {
                         string(credentialsId: 'stage-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        bat '''
-                            set ENV=stage
-                            set GRANT_TYPE=client_credentials
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=stage', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    bat '''
-                        if not exist reports-stage\\html mkdir reports-stage\\html
-                        if not exist reports-stage\\allure mkdir reports-stage\\allure
-                        if not exist reports-stage\\reportinglabs mkdir reports-stage\\reportinglabs
-                    '''
-                    bat 'xcopy qa-tests\\reports\\html-report reports-stage\\html /E /I /Y /Q || exit /b 0'
-                    bat 'call allure generate qa-tests\\allure-results --clean -o reports-stage\\allure || exit /b 0'
-                    bat 'xcopy qa-tests\\reporting-labs reports-stage\\reportinglabs /E /I /Y /Q || exit /b 0'
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports-stage/html reports-stage/allure reports-stage/reportinglabs'
+                            sh 'cp -R qa-tests/reports/html-report/. reports-stage/html/ || true'
+                            sh 'allure generate qa-tests/allure-results --clean -o reports-stage/allure || true'
+                            sh 'cp -R qa-tests/reporting-labs/. reports-stage/reportinglabs/ || true'
+                        } else {
+                            bat '''
+                                if not exist reports-stage\\html mkdir reports-stage\\html
+                                if not exist reports-stage\\allure mkdir reports-stage\\allure
+                                if not exist reports-stage\\reportinglabs mkdir reports-stage\\reportinglabs
+                            '''
+                            bat 'xcopy qa-tests\\reports\\html-report reports-stage\\html /E /I /Y /Q || exit /b 0'
+                            bat 'call allure generate qa-tests\\allure-results --clean -o reports-stage\\allure || exit /b 0'
+                            bat 'xcopy qa-tests\\reporting-labs reports-stage\\reportinglabs /E /I /Y /Q || exit /b 0'
+                        }
+                    }
                     publishHTML(target: [
                         reportName: 'STAGE Sanity - PW HTML Report',
                         reportDir: 'reports-stage/html',
@@ -339,11 +450,17 @@ pipeline {
                 echo "  Running SMOKE @smoke on PROD"
                 echo "========================================="
                 dir('qa-tests') {
-                    bat '''
-                        if exist allure-results rmdir /s /q allure-results
-                        if exist reports rmdir /s /q reports
-                        if exist reporting-labs rmdir /s /q reporting-labs
-                    '''
+                    script {
+                        if (isUnix()) {
+                            sh 'rm -rf allure-results reports reporting-labs'
+                        } else {
+                            bat '''
+                                if exist allure-results (rmdir /s /q allure-results || exit /b 1)
+                                if exist reports (rmdir /s /q reports || exit /b 1)
+                                if exist reporting-labs (rmdir /s /q reporting-labs || exit /b 1)
+                            '''
+                        }
+                    }
                     withCredentials([
                         usernamePassword(credentialsId: 'prod-credentials',
                             usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD'),
@@ -353,24 +470,37 @@ pipeline {
                         string(credentialsId: 'prod-base-url', variable: 'BASE_URL'),
                         string(credentialsId: 'api-base-url', variable: 'API_BASE_URL')
                     ]) {
-                        bat '''
-                            set ENV=prod
-                            set GRANT_TYPE=client_credentials
-                            npx playwright test --project=chromium --grep @smoke
-                        '''
+                        withEnv(['ENV=prod', 'GRANT_TYPE=client_credentials']) {
+                            script {
+                                if (isUnix()) {
+                                    sh 'npx playwright test --project=chromium --grep @smoke'
+                                } else {
+                                    bat 'call npx playwright test --project=chromium --grep @smoke'
+                                }
+                            }
+                        }
                     }
                 }
             }
             post {
                 always {
-                    bat '''
-                        if not exist reports-prod\\html mkdir reports-prod\\html
-                        if not exist reports-prod\\allure mkdir reports-prod\\allure
-                        if not exist reports-prod\\reportinglabs mkdir reports-prod\\reportinglabs
-                    '''
-                    bat 'xcopy qa-tests\\reports\\html-report reports-prod\\html /E /I /Y /Q || exit /b 0'
-                    bat 'call allure generate qa-tests\\allure-results --clean -o reports-prod\\allure || exit /b 0'
-                    bat 'xcopy qa-tests\\reporting-labs reports-prod\\reportinglabs /E /I /Y /Q || exit /b 0'
+                    script {
+                        if (isUnix()) {
+                            sh 'mkdir -p reports-prod/html reports-prod/allure reports-prod/reportinglabs'
+                            sh 'cp -R qa-tests/reports/html-report/. reports-prod/html/ || true'
+                            sh 'allure generate qa-tests/allure-results --clean -o reports-prod/allure || true'
+                            sh 'cp -R qa-tests/reporting-labs/. reports-prod/reportinglabs/ || true'
+                        } else {
+                            bat '''
+                                if not exist reports-prod\\html mkdir reports-prod\\html
+                                if not exist reports-prod\\allure mkdir reports-prod\\allure
+                                if not exist reports-prod\\reportinglabs mkdir reports-prod\\reportinglabs
+                            '''
+                            bat 'xcopy qa-tests\\reports\\html-report reports-prod\\html /E /I /Y /Q || exit /b 0'
+                            bat 'call allure generate qa-tests\\allure-results --clean -o reports-prod\\allure || exit /b 0'
+                            bat 'xcopy qa-tests\\reporting-labs reports-prod\\reportinglabs /E /I /Y /Q || exit /b 0'
+                        }
+                    }
                     publishHTML(target: [
                         reportName: 'PROD Smoke - PW HTML Report',
                         reportDir: 'reports-prod/html',
@@ -416,7 +546,7 @@ pipeline {
 
 *Overall: ${statusEmoji} ${buildStatus}*
 *Environment:* `${params.ENVIRONMENT}`
-*Branch:* `${env.BRANCH_NAME ?: 'main'}`
+*Branch:* `${env.BRANCH_NAME ?: 'master'}`
 *Build:* #${env.BUILD_NUMBER}
 *Duration:* ${currentBuild.durationString.replace(' and counting', '')}
 
