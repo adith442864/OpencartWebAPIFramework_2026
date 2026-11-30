@@ -81,7 +81,7 @@ pipeline {
                 echo "========================================="
                 dir('qa-tests') {
                     git url: 'https://github.com/adith442864/OpencartWebAPIFramework_2026.git',
-                        branch: 'main'
+                        branch: 'master'
                     sh 'npm ci'
                     sh 'npx playwright install --with-deps chromium'
                 }
