@@ -39,6 +39,7 @@ pipeline {
 
     environment {
         SLACK_CHANNEL = '#general'
+        EMAIL_RECIPIENTS = 'adithautomation@gmail.com,adithtraining@gmail.com','mailto@adithautomation.in'
     }
 
     options {
@@ -114,6 +115,8 @@ pipeline {
                                     esac
                                 fi
 
+                                echo "===== Allure Reporter Dependency ====="
+                                npm ls allure-playwright || echo "WARNING: allure-playwright is missing or invalid"
                                 echo "===== Playwright Version ====="
                                 npx playwright --version
                                 echo "===== Installing Chromium Browser ====="
@@ -131,6 +134,8 @@ pipeline {
                                 where npm || exit /b 1
                                 call npm --version || exit /b 1
                                 call npm ci || exit /b 1
+                                echo ===== Allure Reporter Dependency =====
+                                call npm ls allure-playwright || echo WARNING: allure-playwright is missing or invalid
                                 echo ===== Playwright Version =====
                                 call npx playwright --version || exit /b 1
                                 echo ===== Installing Chromium Browser =====
@@ -223,14 +228,28 @@ pipeline {
                             echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
                         }
                         if (fileExists('qa-tests/allure-results')) {
-                            echo 'Generating Allure report from qa-tests/allure-results'
+                            echo 'Checking Allure raw test results and CLI'
+                            def rawResultsReady = false
                             if (isUnix()) {
-                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-dev/allure', returnStatus: true) == 0
+                                rawResultsReady = sh(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
                             } else {
-                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-dev\\allure', returnStatus: true) == 0
+                                rawResultsReady = bat(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
+                            }
+                            if (rawResultsReady) {
+                                echo 'Generating Allure report from qa-tests/allure-results'
+                                if (isUnix()) {
+                                    allureReady = sh(script: 'java -version && allure --version && allure generate qa-tests/allure-results --clean -o reports-dev/allure', returnStatus: true) == 0
+                                } else {
+                                    allureReady = bat(script: 'java -version && call allure --version && call allure generate qa-tests\\allure-results --clean -o reports-dev\\allure', returnStatus: true) == 0
+                                }
+                                if (!allureReady) {
+                                    echo 'WARNING: Allure CLI generation failed; inspect the command output immediately above.'
+                                }
+                            } else {
+                                echo 'WARNING: No Allure *-result.json files found. Check the allure-playwright reporter configuration and test execution.'
                             }
                         } else {
-                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                            echo 'WARNING: qa-tests/allure-results was not generated. Check allure-playwright in the active Playwright configuration.'
                         }
 
                         if (htmlReady && fileExists('reports-dev/html/index.html')) {
@@ -315,9 +334,15 @@ pipeline {
                         withEnv(['ENV=qa', 'GRANT_TYPE=client_credentials']) {
                             script {
                                 if (isUnix()) {
-                                    sh 'npx playwright test --project=chromium --grep @regression'
+                                    echo '===== QA: Discovering all Chromium tests ====='
+                                    sh 'npx playwright test --project=chromium --forbid-only --list'
+                                    echo '===== QA: Running the full Chromium regression suite ====='
+                                    sh 'npx playwright test --project=chromium --forbid-only --max-failures=0'
                                 } else {
-                                    bat 'call npx playwright test --project=chromium --grep @regression'
+                                    echo '===== QA: Discovering all Chromium tests ====='
+                                    bat 'call npx playwright test --project=chromium --forbid-only --list'
+                                    echo '===== QA: Running the full Chromium regression suite ====='
+                                    bat 'call npx playwright test --project=chromium --forbid-only --max-failures=0'
                                 }
                             }
                         }
@@ -355,14 +380,28 @@ pipeline {
                             echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
                         }
                         if (fileExists('qa-tests/allure-results')) {
-                            echo 'Generating Allure report from qa-tests/allure-results'
+                            echo 'Checking Allure raw test results and CLI'
+                            def rawResultsReady = false
                             if (isUnix()) {
-                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-qa/allure', returnStatus: true) == 0
+                                rawResultsReady = sh(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
                             } else {
-                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-qa\\allure', returnStatus: true) == 0
+                                rawResultsReady = bat(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
+                            }
+                            if (rawResultsReady) {
+                                echo 'Generating Allure report from qa-tests/allure-results'
+                                if (isUnix()) {
+                                    allureReady = sh(script: 'java -version && allure --version && allure generate qa-tests/allure-results --clean -o reports-qa/allure', returnStatus: true) == 0
+                                } else {
+                                    allureReady = bat(script: 'java -version && call allure --version && call allure generate qa-tests\\allure-results --clean -o reports-qa\\allure', returnStatus: true) == 0
+                                }
+                                if (!allureReady) {
+                                    echo 'WARNING: Allure CLI generation failed; inspect the command output immediately above.'
+                                }
+                            } else {
+                                echo 'WARNING: No Allure *-result.json files found. Check the allure-playwright reporter configuration and test execution.'
                             }
                         } else {
-                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                            echo 'WARNING: qa-tests/allure-results was not generated. Check allure-playwright in the active Playwright configuration.'
                         }
 
                         if (htmlReady && fileExists('reports-qa/html/index.html')) {
@@ -487,14 +526,28 @@ pipeline {
                             echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
                         }
                         if (fileExists('qa-tests/allure-results')) {
-                            echo 'Generating Allure report from qa-tests/allure-results'
+                            echo 'Checking Allure raw test results and CLI'
+                            def rawResultsReady = false
                             if (isUnix()) {
-                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-stage/allure', returnStatus: true) == 0
+                                rawResultsReady = sh(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
                             } else {
-                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-stage\\allure', returnStatus: true) == 0
+                                rawResultsReady = bat(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
+                            }
+                            if (rawResultsReady) {
+                                echo 'Generating Allure report from qa-tests/allure-results'
+                                if (isUnix()) {
+                                    allureReady = sh(script: 'java -version && allure --version && allure generate qa-tests/allure-results --clean -o reports-stage/allure', returnStatus: true) == 0
+                                } else {
+                                    allureReady = bat(script: 'java -version && call allure --version && call allure generate qa-tests\\allure-results --clean -o reports-stage\\allure', returnStatus: true) == 0
+                                }
+                                if (!allureReady) {
+                                    echo 'WARNING: Allure CLI generation failed; inspect the command output immediately above.'
+                                }
+                            } else {
+                                echo 'WARNING: No Allure *-result.json files found. Check the allure-playwright reporter configuration and test execution.'
                             }
                         } else {
-                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                            echo 'WARNING: qa-tests/allure-results was not generated. Check allure-playwright in the active Playwright configuration.'
                         }
 
                         if (htmlReady && fileExists('reports-stage/html/index.html')) {
@@ -627,14 +680,28 @@ pipeline {
                             echo 'WARNING: qa-tests/reporting-labs/index.html was not generated.'
                         }
                         if (fileExists('qa-tests/allure-results')) {
-                            echo 'Generating Allure report from qa-tests/allure-results'
+                            echo 'Checking Allure raw test results and CLI'
+                            def rawResultsReady = false
                             if (isUnix()) {
-                                allureReady = sh(script: 'allure generate qa-tests/allure-results --clean -o reports-prod/allure', returnStatus: true) == 0
+                                rawResultsReady = sh(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
                             } else {
-                                allureReady = bat(script: 'call allure generate qa-tests\\allure-results --clean -o reports-prod\\allure', returnStatus: true) == 0
+                                rawResultsReady = bat(script: 'node -e "const fs=require(\'fs\'); const n=fs.readdirSync(\'qa-tests/allure-results\').filter(x=>x.endsWith(\'-result.json\')).length; console.log(\'Allure raw result files: \'+n); process.exit(n?0:1)"', returnStatus: true) == 0
+                            }
+                            if (rawResultsReady) {
+                                echo 'Generating Allure report from qa-tests/allure-results'
+                                if (isUnix()) {
+                                    allureReady = sh(script: 'java -version && allure --version && allure generate qa-tests/allure-results --clean -o reports-prod/allure', returnStatus: true) == 0
+                                } else {
+                                    allureReady = bat(script: 'java -version && call allure --version && call allure generate qa-tests\\allure-results --clean -o reports-prod\\allure', returnStatus: true) == 0
+                                }
+                                if (!allureReady) {
+                                    echo 'WARNING: Allure CLI generation failed; inspect the command output immediately above.'
+                                }
+                            } else {
+                                echo 'WARNING: No Allure *-result.json files found. Check the allure-playwright reporter configuration and test execution.'
                             }
                         } else {
-                            echo 'WARNING: qa-tests/allure-results was not generated.'
+                            echo 'WARNING: qa-tests/allure-results was not generated. Check allure-playwright in the active Playwright configuration.'
                         }
 
                         if (htmlReady && fileExists('reports-prod/html/index.html')) {
@@ -689,8 +756,9 @@ pipeline {
                 def statusEmoji = buildStatus == 'SUCCESS' ? '✅' : '❌'
                 def statusColor = buildStatus == 'SUCCESS' ? 'good' : 'danger'
 
-                // Slack Notification
-                slackSend(
+                // Slack Notification (failure must not stop email)
+                try {
+                    slackSend(
                     channel: env.SLACK_CHANNEL,
                     color: statusColor,
                     message: """
@@ -705,11 +773,16 @@ pipeline {
 📊 <${env.BUILD_URL}|View Reports in Jenkins>
 🔍 <${env.BUILD_URL}console|View Console Logs>
                     """
-                )
+                    )
+                } catch (Exception ex) {
+                    echo "WARNING: Slack notification failed: ${ex.message}"
+                }
 
                 // Email Notification
-                emailext(
-                    to: 'naveenanimation20@gmail.com,training@naveenautomationlabs.com',
+                echo "Attempting email notification to: ${env.EMAIL_RECIPIENTS}"
+                try {
+                    emailext(
+                    to: env.EMAIL_RECIPIENTS,
                     subject: "🎭 CI/CD Pipeline — ${statusEmoji} ${buildStatus} — Build #${env.BUILD_NUMBER}",
                     mimeType: 'text/html',
                     body: """
@@ -745,7 +818,11 @@ pipeline {
                         </body>
                         </html>
                     """
-                )
+                    )
+                    echo 'Email notification step completed; check SMTP logs and recipient inboxes for delivery.'
+                } catch (Exception ex) {
+                    echo "WARNING: Email notification failed: ${ex.message}"
+                }
             }
         }
         success {
