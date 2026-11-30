@@ -39,7 +39,7 @@ pipeline {
 
     environment {
         SLACK_CHANNEL = '#general'
-        EMAIL_RECIPIENTS = 'adithautomation@gmail.com,adithtraining@gmail.com','mailto@adithautomation.in'
+        EMAIL_RECIPIENTS = 'adithautomation@gmail.com,adithtraining@gmail.com,mailto@adithautomation.in'
     }
 
     options {
