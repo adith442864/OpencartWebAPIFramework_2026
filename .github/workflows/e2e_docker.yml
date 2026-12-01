@@ -132,20 +132,29 @@ jobs:
           echo "  Running SANITY @smoke on DEV (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
-          docker run --rm \
-            -e CI=true \
-            -e ENV=dev \
-            -e BASE_URL=${{ secrets.BASE_URL }} \
-            -e USERNAME=${{ secrets.USERNAME }} \
-            -e PASSWORD=${{ secrets.PASSWORD }} \
-            -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-            -e API_TOKEN=${{ secrets.API_TOKEN }} \
-            -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-            -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-            -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
-            -v ${{ github.workspace }}/reports:/app/reports \
-            -v ${{ github.workspace }}/allure-results:/app/allure-results \
-            pw-framework npx playwright test --project=chromium --grep @smoke
+          run_tests() {
+            docker run --rm \
+              -e CI=true \
+              -e ENV=dev \
+              -e BASE_URL=${{ secrets.BASE_URL }} \
+              -e USERNAME=${{ secrets.USERNAME }} \
+              -e PASSWORD=${{ secrets.PASSWORD }} \
+              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
+              -e API_TOKEN=${{ secrets.API_TOKEN }} \
+              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
+              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
+              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -v ${{ github.workspace }}/reports:/app/reports \
+              -v ${{ github.workspace }}/allure-results:/app/allure-results \
+              pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
+          }
+          for ATTEMPT in 1 2; do
+            if run_tests; then exit 0; fi
+            if [ "$ATTEMPT" -eq 2 ]; then echo "::error::Sanity tests failed on DEV after 2 attempts"; exit 1; fi
+            echo "::warning::Attempt 1 failed - demo site may be rate-limiting runner IPs (HTTP 429). Cooling down 3 minutes before retry."
+            rm -rf allure-results/* reports/html-report/* 2>/dev/null || true
+            sleep 180
+          done
 
       - name: Generate Allure Report
         if: always()
@@ -214,20 +223,29 @@ jobs:
           echo "  Running REGRESSION (all tests) on QA (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
-          docker run --rm \
-            -e CI=true \
-            -e ENV=qa \
-            -e BASE_URL=${{ secrets.BASE_URL }} \
-            -e USERNAME=${{ secrets.USERNAME }} \
-            -e PASSWORD=${{ secrets.PASSWORD }} \
-            -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-            -e API_TOKEN=${{ secrets.API_TOKEN }} \
-            -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-            -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-            -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
-            -v ${{ github.workspace }}/reports:/app/reports \
-            -v ${{ github.workspace }}/allure-results:/app/allure-results \
-            pw-framework npx playwright test --project=chromium
+          run_tests() {
+            docker run --rm \
+              -e CI=true \
+              -e ENV=qa \
+              -e BASE_URL=${{ secrets.BASE_URL }} \
+              -e USERNAME=${{ secrets.USERNAME }} \
+              -e PASSWORD=${{ secrets.PASSWORD }} \
+              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
+              -e API_TOKEN=${{ secrets.API_TOKEN }} \
+              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
+              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
+              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -v ${{ github.workspace }}/reports:/app/reports \
+              -v ${{ github.workspace }}/allure-results:/app/allure-results \
+              pw-framework npx playwright test --project=chromium --workers=1
+          }
+          for ATTEMPT in 1 2; do
+            if run_tests; then exit 0; fi
+            if [ "$ATTEMPT" -eq 2 ]; then echo "::error::Regression tests failed on QA after 2 attempts"; exit 1; fi
+            echo "::warning::Attempt 1 failed - demo site may be rate-limiting runner IPs (HTTP 429). Cooling down 3 minutes before retry."
+            rm -rf allure-results/* reports/html-report/* 2>/dev/null || true
+            sleep 180
+          done
 
       - name: Generate Allure Report
         if: always()
@@ -296,20 +314,29 @@ jobs:
           echo "  Running SANITY @smoke on STAGE (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
-          docker run --rm \
-            -e CI=true \
-            -e ENV=stage \
-            -e BASE_URL=${{ secrets.BASE_URL }} \
-            -e USERNAME=${{ secrets.USERNAME }} \
-            -e PASSWORD=${{ secrets.PASSWORD }} \
-            -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-            -e API_TOKEN=${{ secrets.API_TOKEN }} \
-            -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-            -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-            -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
-            -v ${{ github.workspace }}/reports:/app/reports \
-            -v ${{ github.workspace }}/allure-results:/app/allure-results \
-            pw-framework npx playwright test --project=chromium --grep @smoke
+          run_tests() {
+            docker run --rm \
+              -e CI=true \
+              -e ENV=stage \
+              -e BASE_URL=${{ secrets.BASE_URL }} \
+              -e USERNAME=${{ secrets.USERNAME }} \
+              -e PASSWORD=${{ secrets.PASSWORD }} \
+              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
+              -e API_TOKEN=${{ secrets.API_TOKEN }} \
+              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
+              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
+              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -v ${{ github.workspace }}/reports:/app/reports \
+              -v ${{ github.workspace }}/allure-results:/app/allure-results \
+              pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
+          }
+          for ATTEMPT in 1 2; do
+            if run_tests; then exit 0; fi
+            if [ "$ATTEMPT" -eq 2 ]; then echo "::error::Sanity tests failed on STAGE after 2 attempts"; exit 1; fi
+            echo "::warning::Attempt 1 failed - demo site may be rate-limiting runner IPs (HTTP 429). Cooling down 3 minutes before retry."
+            rm -rf allure-results/* reports/html-report/* 2>/dev/null || true
+            sleep 180
+          done
 
       - name: Generate Allure Report
         if: always()
@@ -379,20 +406,29 @@ jobs:
           echo "  Running SMOKE @smoke on PROD (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
-          docker run --rm \
-            -e CI=true \
-            -e ENV=prod \
-            -e BASE_URL=${{ secrets.BASE_URL }} \
-            -e USERNAME=${{ secrets.USERNAME }} \
-            -e PASSWORD=${{ secrets.PASSWORD }} \
-            -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-            -e API_TOKEN=${{ secrets.API_TOKEN }} \
-            -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-            -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-            -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
-            -v ${{ github.workspace }}/reports:/app/reports \
-            -v ${{ github.workspace }}/allure-results:/app/allure-results \
-            pw-framework npx playwright test --project=chromium --grep @smoke
+          run_tests() {
+            docker run --rm \
+              -e CI=true \
+              -e ENV=prod \
+              -e BASE_URL=${{ secrets.BASE_URL }} \
+              -e USERNAME=${{ secrets.USERNAME }} \
+              -e PASSWORD=${{ secrets.PASSWORD }} \
+              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
+              -e API_TOKEN=${{ secrets.API_TOKEN }} \
+              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
+              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
+              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -v ${{ github.workspace }}/reports:/app/reports \
+              -v ${{ github.workspace }}/allure-results:/app/allure-results \
+              pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
+          }
+          for ATTEMPT in 1 2; do
+            if run_tests; then exit 0; fi
+            if [ "$ATTEMPT" -eq 2 ]; then echo "::error::Smoke tests failed on PROD after 2 attempts"; exit 1; fi
+            echo "::warning::Attempt 1 failed - demo site may be rate-limiting runner IPs (HTTP 429). Cooling down 3 minutes before retry."
+            rm -rf allure-results/* reports/html-report/* 2>/dev/null || true
+            sleep 180
+          done
 
       - name: Generate Allure Report
         if: always()
