@@ -112,6 +112,20 @@ jobs:
       - name: Load Docker Image
         run: docker load -i pw-framework.tar
 
+      - name: Wait for app to be reachable
+        run: |
+          URL="${{ secrets.BASE_URL }}"
+          echo "Checking $URL (up to 5 attempts)"
+          CODE=000
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$URL" || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::App at BASE_URL not reachable (last HTTP $CODE; 504 = upstream timeout)"
+          exit 1
+
       - name: Run Sanity Tests on DEV
         run: |
           echo "========================================="
@@ -179,6 +193,20 @@ jobs:
 
       - name: Load Docker Image
         run: docker load -i pw-framework.tar
+
+      - name: Wait for app to be reachable
+        run: |
+          URL="${{ secrets.BASE_URL }}"
+          echo "Checking $URL (up to 5 attempts)"
+          CODE=000
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$URL" || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::App at BASE_URL not reachable (last HTTP $CODE; 504 = upstream timeout)"
+          exit 1
 
       - name: Run Regression Tests on QA
         run: |
@@ -248,6 +276,20 @@ jobs:
       - name: Load Docker Image
         run: docker load -i pw-framework.tar
 
+      - name: Wait for app to be reachable
+        run: |
+          URL="${{ secrets.BASE_URL }}"
+          echo "Checking $URL (up to 5 attempts)"
+          CODE=000
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$URL" || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::App at BASE_URL not reachable (last HTTP $CODE; 504 = upstream timeout)"
+          exit 1
+
       - name: Run Sanity Tests on STAGE
         run: |
           echo "========================================="
@@ -316,6 +358,20 @@ jobs:
 
       - name: Load Docker Image
         run: docker load -i pw-framework.tar
+
+      - name: Wait for app to be reachable
+        run: |
+          URL="${{ secrets.BASE_URL }}"
+          echo "Checking $URL (up to 5 attempts)"
+          CODE=000
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 30 "$URL" || echo 000)
+            echo "Attempt $i: HTTP $CODE"
+            if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::App at BASE_URL not reachable (last HTTP $CODE; 504 = upstream timeout)"
+          exit 1
 
       - name: Run Smoke Tests on PROD
         run: |
