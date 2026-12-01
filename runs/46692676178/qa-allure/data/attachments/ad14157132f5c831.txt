@@ -1,0 +1,73 @@
+[
+  {
+    id: 8726163,
+    name: 'schema test',
+    email: 'automation_1796143111245@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726161,
+    name: 'Naveen API Updated',
+    email: 'automation_1796143108471@open.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8726160,
+    name: 'Naveen API',
+    email: 'automation_1796143107230@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726158,
+    name: 'schema test',
+    email: 'automation_1796143011494@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726150,
+    name: 'schema test',
+    email: 'automation_1796138612140@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726142,
+    name: 'schema test',
+    email: 'automation_1796136485103@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726137,
+    name: 'schema test',
+    email: 'automation_1796135800385@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726030,
+    name: 'schema test',
+    email: 'automation_1796125591570@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726026,
+    name: 'schema test',
+    email: 'automation_1796123605935@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726024,
+    name: 'schema test',
+    email: 'automation_1796123234578@open.com',
+    gender: 'male',
+    status: 'active'
+  }
+]
+200

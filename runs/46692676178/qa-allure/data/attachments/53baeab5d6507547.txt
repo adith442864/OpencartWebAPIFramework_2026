@@ -1,0 +1,9 @@
+{
+  id: 8726166,
+  name: 'uday101',
+  email: 'uday1796143115744@example.com',
+  gender: 'male',
+  status: 'inactive'
+}
+200
+OK

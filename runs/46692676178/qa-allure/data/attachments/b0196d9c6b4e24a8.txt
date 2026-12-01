@@ -1,0 +1,9 @@
+{
+  id: 8726165,
+  name: 'uday',
+  email: 'uday1796143115186@example.com',
+  gender: 'male',
+  status: 'active'
+}
+201
+Created
