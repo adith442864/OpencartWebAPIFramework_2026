@@ -127,23 +127,33 @@ jobs:
           exit 1
 
       - name: Run Sanity Tests on DEV
+        env:
+          APP_BASE_URL: ${{ secrets.BASE_URL }}
+          APP_USERNAME: ${{ secrets.USERNAME }}
+          APP_PASSWORD: ${{ secrets.PASSWORD }}
+          APP_API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          APP_API_TOKEN: ${{ secrets.API_TOKEN }}
+          APP_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          APP_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+          APP_GRANT_TYPE: ${{ secrets.GRANT_TYPE }}
         run: |
           echo "========================================="
           echo "  Running SANITY @smoke on DEV (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
+          trim() { echo "$1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
           run_tests() {
             docker run --rm \
               -e CI=true \
               -e ENV=dev \
-              -e BASE_URL=${{ secrets.BASE_URL }} \
-              -e USERNAME=${{ secrets.USERNAME }} \
-              -e PASSWORD=${{ secrets.PASSWORD }} \
-              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-              -e API_TOKEN=${{ secrets.API_TOKEN }} \
-              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -e BASE_URL="$(trim "$APP_BASE_URL")" \
+              -e USERNAME="$APP_USERNAME" \
+              -e PASSWORD="$APP_PASSWORD" \
+              -e API_BASE_URL="$(trim "$APP_API_BASE_URL")" \
+              -e API_TOKEN="$APP_API_TOKEN" \
+              -e OAUTH_CLIENT_ID="$APP_OAUTH_CLIENT_ID" \
+              -e OAUTH_CLIENT_SECRET="$APP_OAUTH_CLIENT_SECRET" \
+              -e GRANT_TYPE="$(trim "$APP_GRANT_TYPE")" \
               -v ${{ github.workspace }}/reports:/app/reports \
               -v ${{ github.workspace }}/allure-results:/app/allure-results \
               pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
@@ -218,23 +228,33 @@ jobs:
           exit 1
 
       - name: Run Regression Tests on QA
+        env:
+          APP_BASE_URL: ${{ secrets.BASE_URL }}
+          APP_USERNAME: ${{ secrets.USERNAME }}
+          APP_PASSWORD: ${{ secrets.PASSWORD }}
+          APP_API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          APP_API_TOKEN: ${{ secrets.API_TOKEN }}
+          APP_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          APP_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+          APP_GRANT_TYPE: ${{ secrets.GRANT_TYPE }}
         run: |
           echo "========================================="
           echo "  Running REGRESSION (all tests) on QA (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
+          trim() { echo "$1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
           run_tests() {
             docker run --rm \
               -e CI=true \
               -e ENV=qa \
-              -e BASE_URL=${{ secrets.BASE_URL }} \
-              -e USERNAME=${{ secrets.USERNAME }} \
-              -e PASSWORD=${{ secrets.PASSWORD }} \
-              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-              -e API_TOKEN=${{ secrets.API_TOKEN }} \
-              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -e BASE_URL="$(trim "$APP_BASE_URL")" \
+              -e USERNAME="$APP_USERNAME" \
+              -e PASSWORD="$APP_PASSWORD" \
+              -e API_BASE_URL="$(trim "$APP_API_BASE_URL")" \
+              -e API_TOKEN="$APP_API_TOKEN" \
+              -e OAUTH_CLIENT_ID="$APP_OAUTH_CLIENT_ID" \
+              -e OAUTH_CLIENT_SECRET="$APP_OAUTH_CLIENT_SECRET" \
+              -e GRANT_TYPE="$(trim "$APP_GRANT_TYPE")" \
               -v ${{ github.workspace }}/reports:/app/reports \
               -v ${{ github.workspace }}/allure-results:/app/allure-results \
               pw-framework npx playwright test --project=chromium --workers=1
@@ -309,23 +329,33 @@ jobs:
           exit 1
 
       - name: Run Sanity Tests on STAGE
+        env:
+          APP_BASE_URL: ${{ secrets.BASE_URL }}
+          APP_USERNAME: ${{ secrets.USERNAME }}
+          APP_PASSWORD: ${{ secrets.PASSWORD }}
+          APP_API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          APP_API_TOKEN: ${{ secrets.API_TOKEN }}
+          APP_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          APP_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+          APP_GRANT_TYPE: ${{ secrets.GRANT_TYPE }}
         run: |
           echo "========================================="
           echo "  Running SANITY @smoke on STAGE (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
+          trim() { echo "$1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
           run_tests() {
             docker run --rm \
               -e CI=true \
               -e ENV=stage \
-              -e BASE_URL=${{ secrets.BASE_URL }} \
-              -e USERNAME=${{ secrets.USERNAME }} \
-              -e PASSWORD=${{ secrets.PASSWORD }} \
-              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-              -e API_TOKEN=${{ secrets.API_TOKEN }} \
-              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -e BASE_URL="$(trim "$APP_BASE_URL")" \
+              -e USERNAME="$APP_USERNAME" \
+              -e PASSWORD="$APP_PASSWORD" \
+              -e API_BASE_URL="$(trim "$APP_API_BASE_URL")" \
+              -e API_TOKEN="$APP_API_TOKEN" \
+              -e OAUTH_CLIENT_ID="$APP_OAUTH_CLIENT_ID" \
+              -e OAUTH_CLIENT_SECRET="$APP_OAUTH_CLIENT_SECRET" \
+              -e GRANT_TYPE="$(trim "$APP_GRANT_TYPE")" \
               -v ${{ github.workspace }}/reports:/app/reports \
               -v ${{ github.workspace }}/allure-results:/app/allure-results \
               pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
@@ -401,23 +431,33 @@ jobs:
           exit 1
 
       - name: Run Smoke Tests on PROD
+        env:
+          APP_BASE_URL: ${{ secrets.BASE_URL }}
+          APP_USERNAME: ${{ secrets.USERNAME }}
+          APP_PASSWORD: ${{ secrets.PASSWORD }}
+          APP_API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          APP_API_TOKEN: ${{ secrets.API_TOKEN }}
+          APP_OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          APP_OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+          APP_GRANT_TYPE: ${{ secrets.GRANT_TYPE }}
         run: |
           echo "========================================="
           echo "  Running SMOKE @smoke on PROD (Docker)"
           echo "========================================="
           mkdir -p reports allure-results
+          trim() { echo "$1" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
           run_tests() {
             docker run --rm \
               -e CI=true \
               -e ENV=prod \
-              -e BASE_URL=${{ secrets.BASE_URL }} \
-              -e USERNAME=${{ secrets.USERNAME }} \
-              -e PASSWORD=${{ secrets.PASSWORD }} \
-              -e API_BASE_URL=${{ secrets.API_BASE_URL }} \
-              -e API_TOKEN=${{ secrets.API_TOKEN }} \
-              -e OAUTH_CLIENT_ID=${{ secrets.OAUTH_CLIENT_ID }} \
-              -e OAUTH_CLIENT_SECRET=${{ secrets.OAUTH_CLIENT_SECRET }} \
-              -e GRANT_TYPE=${{ secrets.GRANT_TYPE }} \
+              -e BASE_URL="$(trim "$APP_BASE_URL")" \
+              -e USERNAME="$APP_USERNAME" \
+              -e PASSWORD="$APP_PASSWORD" \
+              -e API_BASE_URL="$(trim "$APP_API_BASE_URL")" \
+              -e API_TOKEN="$APP_API_TOKEN" \
+              -e OAUTH_CLIENT_ID="$APP_OAUTH_CLIENT_ID" \
+              -e OAUTH_CLIENT_SECRET="$APP_OAUTH_CLIENT_SECRET" \
+              -e GRANT_TYPE="$(trim "$APP_GRANT_TYPE")" \
               -v ${{ github.workspace }}/reports:/app/reports \
               -v ${{ github.workspace }}/allure-results:/app/allure-results \
               pw-framework npx playwright test --project=chromium --grep @smoke --workers=1
