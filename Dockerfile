@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright:v1.63.0
+FROM mcr.microsoft.com/playwright:v1.65.1-noble
 
 WORKDIR /app
 
