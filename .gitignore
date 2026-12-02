@@ -36,6 +36,10 @@ storageState*.json
 /reporting-labs/
 reporting-labs.history.json
 /custom-report/
+/all-allure-results/
+/all-blob-reports/
+/merged-allure-report/
+/reports-shard-*/
 
 # Build output
 dist/

@@ -16,7 +16,7 @@ export class HomePage extends BasePage {
   //2. const..of the class: init the locators
   constructor(page: Page) {
     super(page);
-    this.logoutLink = page.getByRole('link', { name: 'Logout' });
+    this.logoutLink = page.getByRole('complementary').getByRole('link', { name: 'Logout', exact: true });
     this.headers = page.getByRole('heading',{level: 2});
     this.search = page.getByRole('textbox', { name: 'Search' });
     this.searchIcon = page.locator('div#search button');
@@ -29,6 +29,7 @@ export class HomePage extends BasePage {
   }
 
   async isLogoutLinkExist(): Promise<boolean> {
+    await this.logoutLink.waitFor({ state: 'visible' });
     return await this.logoutLink.isVisible();
   }
 
@@ -43,8 +44,17 @@ export class HomePage extends BasePage {
 
   async doSearch(searchKey:string):Promise<void> {
     console.log(`Searching for: ${searchKey}`);
+    // The search button relies on JavaScript initialized when the page loads.
+    await this.page.waitForLoadState('load');
     await this.search.fill(searchKey);
-    await this.searchIcon.click();
+    await Promise.all([
+      this.page.waitForURL(url =>
+        url.searchParams.get('route') === 'product/search' &&
+        url.searchParams.get('search') === searchKey,
+        { waitUntil: 'domcontentloaded' }
+      ),
+      this.searchIcon.click()
+    ]);
   }
 
 

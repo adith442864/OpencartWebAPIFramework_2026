@@ -7,19 +7,18 @@ import dotenv from 'dotenv';
 //ENV=qa npx playwright test
 const ENV = process.env.ENV || "qa";
 console.log('Running tests on Environment: ', ENV);
-dotenv.config({ path: `config/.env.${ENV}`, override: true });
+const { parsed } = dotenv.config({ path: `config/.env.${ENV}`, override: true });
+// Support APPUSERNAME in QA/stage/prod and USERNAME in legacy environments.
+if (parsed?.APPUSERNAME) {
+  process.env.USERNAME = parsed.APPUSERNAME;
+}
 
 export default defineConfig({
   testDir: './tests',
-  /* Amadeus test API is no longer reachable (DNS does not resolve), so keep it out of all runs */
   testIgnore: '**/amadeus.oauth2.spec.ts',
-  /* The public demo site can be slow; default 30s is too tight for login + search + navigation */
   timeout: 60_000,
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? '50%' : undefined,
@@ -50,7 +49,7 @@ export default defineConfig({
 
   use: {
     baseURL: process.env.BASE_URL,
-    headless: true,
+    headless: !process.env.CI ? false : true,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure'

@@ -25,7 +25,9 @@ export class LoginPage extends BasePage {
 
     //3. public page actions(methods) / behaviour: Encapsulation
     async goToLoginPage(baseURL?: string): Promise<void> {
-        await this.page.goto((baseURL ?? '') + 'opencart/index.php?route=account/login');
+        const loginPath = '/opencart/index.php?route=account/login';
+        // Without an explicit URL, Playwright resolves the path against its configured baseURL.
+        await this.page.goto(baseURL ? new URL(loginPath, baseURL).toString() : loginPath);
     }
 
     async navigateToRegisterPage(): Promise<RegisterPage> {
@@ -38,10 +40,43 @@ export class LoginPage extends BasePage {
     }
 
     async doLogin(username: string, password: string): Promise<void> {
-        console.log(`app user creds: ${username} - ${password}`);
-        await this.emailId.fill(username);
-        await this.password.fill(password);
-        await this.loginBtn.click();
+        if (typeof username !== 'string' || typeof password !== 'string') {
+            throw new Error('Login credentials are missing. Check the environment configuration.');
+        }
+        const loginURL = this.page.url();
+        const maxAttempts = 3;
+        const deadlockMessage = this.page.getByText(/Deadlock found when trying to get lock/i);
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            if (attempt > 1) {
+                await this.page.goto(loginURL);
+                // The original login may have established the session before the deadlock.
+                if (new URL(this.page.url()).searchParams.get('route') === 'account/account' &&
+                    !(await deadlockMessage.count())) {
+                    await this.page.getByRole('complementary')
+                        .getByRole('link', { name: 'Logout', exact: true }).waitFor({ state: 'visible' });
+                    return;
+                }
+            }
+
+            if (!(await deadlockMessage.count())) {
+                await this.emailId.fill(username);
+                await this.password.fill(password);
+                await this.loginBtn.click();
+                await this.page.waitForLoadState('domcontentloaded');
+
+                if (!(await deadlockMessage.count())) {
+                    return;
+                }
+            }
+
+            if (attempt === maxAttempts) {
+                throw new Error('OpenCart database deadlock persisted after 3 login attempts.');
+            }
+
+            // Retry only the observed transient database failure, not normal login errors.
+            console.warn(`OpenCart database deadlock during login (attempt ${attempt}); retrying.`);
+        }
     }
 
     async isInvalidLoginErrorDisplayed(): Promise<boolean> {
