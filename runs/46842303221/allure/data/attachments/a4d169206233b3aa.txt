@@ -1,0 +1,13 @@
+app user creds: pwbatchtest@open.com - pw123
+Searching for: macbook
+Product count: 4
+Actual Product Info: Map(8) {
+  'ProductHeader' => 'MacBook Air',
+  'ProductImagesCount' => 4,
+  'Brand' => 'Apple',
+  'Product Code' => 'Product 17',
+  'Reward Points' => '700',
+  'Availability' => 'Out Of Stock',
+  'ProductPrice' => '$1,202.00',
+  'ExTaxPrice' => '$1,000.00'
+}
