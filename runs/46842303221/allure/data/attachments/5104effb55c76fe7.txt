@@ -1,0 +1,73 @@
+[
+  {
+    id: 8726533,
+    name: 'Adit API Automation',
+    email: 'uday1796200525817@example.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726532,
+    name: 'schema test',
+    email: 'automation_1796200524685@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726530,
+    name: 'Naveen API Updated',
+    email: 'automation_1796200523559@open.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8726529,
+    name: 'Naveen API',
+    email: 'automation_1796200522559@open.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726472,
+    name: 'Adit API Automation Updated',
+    email: 'uday1796197336126@example.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8726469,
+    name: 'uday101',
+    email: 'uday1796197335538@example.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8726471,
+    name: 'Adit API Automation',
+    email: 'uday1796197335958@example.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726467,
+    name: 'uday',
+    email: 'uday1796197335209@example.com',
+    gender: 'male',
+    status: 'active'
+  },
+  {
+    id: 8726465,
+    name: 'Naveen API Updated',
+    email: 'automation_1796197333372@open.com',
+    gender: 'male',
+    status: 'inactive'
+  },
+  {
+    id: 8726466,
+    name: 'schema test',
+    email: 'automation_1796197333550@open.com',
+    gender: 'male',
+    status: 'active'
+  }
+]
+200
