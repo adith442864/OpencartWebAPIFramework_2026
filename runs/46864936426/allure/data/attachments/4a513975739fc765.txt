@@ -1,0 +1,4 @@
+app user creds: pwbatchtest@open.com - pw123
+Searching for: macbook
+Product count: 4
+total images: 4
